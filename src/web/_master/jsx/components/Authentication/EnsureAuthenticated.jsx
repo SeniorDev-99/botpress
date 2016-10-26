@@ -30,13 +30,13 @@ export default function ensureAuthenticated(WrappedComponent) {
     }
 
     componentDidMount() {
-      this.setupAuth()
       authEvents.on('logout', this.promptLogin)
+      this.setupAuth()
     }
 
     componentWillUnmount() {
-      clearInterval(this.checkInterval)
       authEvents.off('logout', this.promptLogin)
+      clearInterval(this.checkInterval)
     }
 
     promptLogin() {
