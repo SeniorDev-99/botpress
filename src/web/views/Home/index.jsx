@@ -6,15 +6,15 @@ import {Glyphicon} from 'react-bootstrap'
 
 const style = require('./style.scss')
 
-export default class HomeView extends React.Component {
+export default class DashboardView extends React.Component {
   constructor(props, context) {
     super(props, context)
   }
 
   render() {
     return <ContentWrapper>
-      {PageHeader(<span><Glyphicon glyph="home"/> Home</span>)}
-      <h1>Landing page, Hello, world!</h1>
+      {PageHeader(<span><Glyphicon glyph="home"/> Dashboard</span>)}
+      <h1>Dashboard</h1>
     </ContentWrapper>
   }
 }
