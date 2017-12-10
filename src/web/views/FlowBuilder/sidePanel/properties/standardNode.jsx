@@ -30,7 +30,7 @@ export default class StandardNodePropertiesPanel extends Component {
     }
 
     return (
-      <div className={classnames(style.node, style['standard-node'])}>
+      <div className={classnames(style.node, style['node-panel'])}>
         <EditableInput
           onMount={onNameMounted}
           value={node.name}
