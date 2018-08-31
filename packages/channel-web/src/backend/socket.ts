@@ -1,15 +1,13 @@
-import { BotpressAPI } from 'botpress-module-sdk'
+import { BotpressAPI, BotpressEvent } from 'botpress-module-sdk'
 import _ from 'lodash'
 
 import { Extension } from '.'
 import Database from './db'
-import users from './users'
 
 const outgoingTypes = ['text', 'login_prompt', 'file', 'carousel', 'custom']
 
 export default async (bp: BotpressAPI & Extension, db: Database) => {
   const { appendBotMessage, getOrCreateRecentConversation } = db
-  const { getOrCreateUser } = await users(bp)
 
   const config: any = {} // FIXME
   const { botName = 'Bot', botAvatarUrl = undefined } = config || {} // FIXME
@@ -24,9 +22,8 @@ export default async (bp: BotpressAPI & Extension, db: Database) => {
     order: 100
   })
 
-  async function outgoingHandler(event, next) {
-    // FIXME, BotpressEvent
-    if (event.platform !== 'webchat') {
+  async function outgoingHandler(event: BotpressEvent, next) {
+    if (event.channel !== 'webchat') {
       return next()
     }
 
@@ -34,15 +31,13 @@ export default async (bp: BotpressAPI & Extension, db: Database) => {
       return next('Unsupported event type: ' + event.type)
     }
 
-    // FIXME Get User Id from Event (target)
-    const userId = (event.user && event.user.id) || event.raw.to
-    const user = await getOrCreateUser(userId) // FIXME Take botId
+    const userId = event.target
 
     const typing = parseTyping(event)
 
-    const conversationId = _.get(event, 'raw.conversationId') || (await getOrCreateRecentConversation(user.id)) // FIXME botId
+    const conversationId = _.get(event, 'raw.conversationId') || (await getOrCreateRecentConversation(userId)) // FIXME botId
 
-    const socketId = user.userId.replace(/webchat:/gi, '')
+    const socketId = userId.replace(/webchat:/gi, '')
 
     if (typing) {
       // bp.events.emit('guest.webchat.typing', {
@@ -57,7 +52,12 @@ export default async (bp: BotpressAPI & Extension, db: Database) => {
     }
 
     // FIXME botId
-    const message = await appendBotMessage(botName, botAvatarUrl, conversationId, event)
+    const message = await appendBotMessage(botName, botAvatarUrl, conversationId, {
+      data: event.raw && event.raw.data,
+      raw: event.raw,
+      text: event.text || '',
+      type: event.type
+    })
 
     Object.assign(message, {
       __room: 'visitor:' + socketId // This is used to send to the relevant user's socket
@@ -68,7 +68,8 @@ export default async (bp: BotpressAPI & Extension, db: Database) => {
 
     // Resolve the event promise
     // FIXME Make official API (BotpressAPI.events.updateStatus(event.id, 'done'))
-    event._promise && event._resolve && event._resolve()
+
+    // event._promise && event._resolve && event._resolve()
   }
 }
 

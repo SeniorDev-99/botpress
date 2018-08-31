@@ -9,9 +9,11 @@ import { CMSService } from '../services/cms/cms-service'
 import { FlowView } from '../services/dialog'
 import FlowService from '../services/dialog/flow-service'
 
-import { BaseRouter } from './base-router'
+import { CustomRouter } from '.'
 
-export class BotRouter extends BaseRouter {
+export class BotsRouter implements CustomRouter {
+  public readonly router: Router
+
   private actionService: ActionService
   private botRepository: BotRepository
   private cmsService: CMSService
@@ -23,44 +25,43 @@ export class BotRouter extends BaseRouter {
     cmsService: CMSService
     flowService: FlowService
   }) {
-    super()
-
     this.actionService = args.actionService
     this.botRepository = args.botRepository
     this.cmsService = args.cmsService
     this.flowService = args.flowService
+    this.router = Router({ mergeParams: true })
+    this.setupRoutes()
   }
 
   getNewRouter(path: string, options: RouterOptions) {
-    const router = Router()
-    // TODO Do something with options
-    this.router.use(path, router)
+    const router = Router({ mergeParams: true })
+    this.router.use('/ext/' + path, router)
     return router
   }
 
-  setupRoutes() {
-    this.router.get('/bots/:botId', async (request, response) => {
+  private setupRoutes() {
+    this.router.get('/', async (request, response) => {
       const botId = request.params.botId
       const bot = await this.botRepository.getBotById(botId)
 
       response.send(bot)
     })
 
-    this.router.get('/bots/:botId/middleware', async (req, res) => {
+    this.router.get('/middleware', async (req, res) => {
       const botId = req.params.botId
       // const middleware = await this.middlewareService.getMiddlewareForBot(botId)
 
       res.send([])
     })
 
-    this.router.post('/bots/:botId/middleware', async (req, res) => {
+    this.router.post('/middleware', async (req, res) => {
       const botId = req.params.botId
       const { middleware } = req.body
       // await this.middlewareService.setMiddlewareForBot(botId, middleware)
       // res.send(await this.middlewareService.getMiddlewareForBot(botId))
     })
 
-    this.router.get('/bots/:botId/content/types', async (req, res) => {
+    this.router.get('/content/types', async (req, res) => {
       const botId = req.params.botId
       const types = await this.cmsService.getAllContentTypes(botId)
 
@@ -82,13 +83,13 @@ export class BotRouter extends BaseRouter {
       res.send(response)
     })
 
-    this.router.get('/bots/:botId/content/elements/count', async (req, res) => {
+    this.router.get('/content/elements/count', async (req, res) => {
       const botId = req.params.botId
       const count = await this.cmsService.countContentElements(botId)
       res.send({ count })
     })
 
-    this.router.get('/bots/:botId/content/:contentType?/elements', async (req, res) => {
+    this.router.get('/content/:contentType?/elements', async (req, res) => {
       const { botId, contentType } = req.params
       const query = req.query || {}
 
@@ -103,19 +104,19 @@ export class BotRouter extends BaseRouter {
       res.send(types)
     })
 
-    this.router.get('/bots/:botId/content/:contentType?/elements/count', async (req, res) => {
+    this.router.get('/content/:contentType?/elements/count', async (req, res) => {
       const { botId, contentType } = req.params
       const count = await this.cmsService.countContentElementsForContentType(botId, contentType)
       res.send({ count })
     })
 
-    this.router.get('/bots/:botId/content/elements/:elementId', async (req, res) => {
+    this.router.get('/content/elements/:elementId', async (req, res) => {
       const { botId, elementId } = req.params
       const element = await this.cmsService.getContentElement(botId, elementId)
       res.send(element)
     })
 
-    this.router.post('/bots/:botId/content/:contentType/elements/:elementId?', async (req, res) => {
+    this.router.post('/content/:contentType/elements/:elementId?', async (req, res) => {
       const { botId, contentType, elementId } = req.params
       const element = await this.cmsService.createOrUpdateContentElement(
         botId,
@@ -126,13 +127,13 @@ export class BotRouter extends BaseRouter {
       res.send(element)
     })
 
-    this.router.get('/bots/:botId/flows', async (req, res) => {
+    this.router.get('/flows', async (req, res) => {
       const botId = req.params.botId
       const flows = await this.flowService.loadAll(botId)
       res.send(flows)
     })
 
-    this.router.post('/bots/:botId/flows', async (req, res) => {
+    this.router.post('/flows', async (req, res) => {
       const botId = req.params.botId
       const flowViews = <FlowView[]>req.body
 
@@ -140,7 +141,7 @@ export class BotRouter extends BaseRouter {
       res.sendStatus(201)
     })
 
-    this.router.get('/bots/:botId/actions', async (req, res) => {
+    this.router.get('/actions', async (req, res) => {
       const botId = req.params.botId
       const actions = await this.actionService.forBot(botId).listActions({ includeMetadata: true })
       res.send(Serialize(actions))

@@ -11,8 +11,6 @@ import serveStatic from 'serve-static'
 import { Extension } from '.'
 import Database from './db'
 
-import users from './users'
-
 const injectScript = fs.readFileSync(path.resolve(__dirname, 'inject.js')).toString()
 const injectStyle = fs.readFileSync(path.resolve(__dirname, '../../static/inject.css')).toString()
 
@@ -21,14 +19,6 @@ const ERR_MSG_TYPE = '`type` is required and must be valid'
 const ERR_CONV_ID_REQ = '`conversationId` is required and must be valid'
 
 export default async (bp: BotpressAPI & Extension, db: Database) => {
-  const {
-    listConversations,
-    getConversation,
-    appendUserMessage,
-    getOrCreateRecentConversation,
-    createConversation
-  } = db
-
   const diskStorage = multer.diskStorage({
     limits: {
       files: 1,
@@ -42,7 +32,7 @@ export default async (bp: BotpressAPI & Extension, db: Database) => {
     }
   })
 
-  const globalConfig = await bp.config.getModuleConfig('webchat')
+  const globalConfig = await bp.config.getModuleConfig('channel-web')
 
   let upload = multer({ storage: diskStorage })
 
@@ -85,9 +75,7 @@ export default async (bp: BotpressAPI & Extension, db: Database) => {
     upload = multer({ storage: s3Storage })
   }
 
-  const { getOrCreateUser, getUserProfile } = await users(bp)
-
-  const router = bp.http.getBotSpecificRouter('webchat', { checkAuthentication: false, enableJsonBodyParser: true })
+  const router = bp.http.createRouterForBot('channel-web', { checkAuthentication: false, enableJsonBodyParser: true })
 
   const asyncApi = fn => async (req, res, next) => {
     try {
@@ -108,7 +96,7 @@ export default async (bp: BotpressAPI & Extension, db: Database) => {
     res.send(injectStyle)
   })
 
-  const staticFolder = path.join('', './static') // TODO Fix this, won't work when bundled
+  const staticFolder = path.join('', './static') // TODO FIXME Fix this, won't work when bundled
   router.use('/static', serveStatic(staticFolder))
 
   // ?conversationId=xxx (optional)
@@ -121,7 +109,7 @@ export default async (bp: BotpressAPI & Extension, db: Database) => {
         return res.status(400).send(ERR_USER_ID_REQ)
       }
 
-      await getOrCreateUser(userId) // Just to create the user if it doesn't exist
+      await bp.users.getOrCreateUser('web', userId) // Create the user if it doesn't exist
 
       const payload = req.body || {}
       let { conversationId = undefined } = req.query || {}
@@ -133,7 +121,7 @@ export default async (bp: BotpressAPI & Extension, db: Database) => {
       }
 
       if (!conversationId) {
-        conversationId = await getOrCreateRecentConversation(userId, { originatesFromUserMessage: true })
+        conversationId = await db.getOrCreateRecentConversation(userId, { originatesFromUserMessage: true })
       }
 
       await sendNewMessage(userId, conversationId, payload)
@@ -153,7 +141,7 @@ export default async (bp: BotpressAPI & Extension, db: Database) => {
         return res.status(400).send(ERR_USER_ID_REQ)
       }
 
-      await getOrCreateUser(userId) // Just to create the user if it doesn't exist
+      await bp.users.getOrCreateUser('web', userId) // Just to create the user if it doesn't exist
 
       let { conversationId = undefined } = req.query || {}
       conversationId = conversationId && parseInt(conversationId)
@@ -187,7 +175,7 @@ export default async (bp: BotpressAPI & Extension, db: Database) => {
       return res.status(400).send(ERR_USER_ID_REQ)
     }
 
-    const conversation = await getConversation(userId, conversationId)
+    const conversation = await db.getConversation(userId, conversationId)
 
     return res.send(conversation)
   })
@@ -199,9 +187,9 @@ export default async (bp: BotpressAPI & Extension, db: Database) => {
       return res.status(400).send(ERR_USER_ID_REQ)
     }
 
-    await getOrCreateUser(userId) // Just to create the user if it doesn't exist
+    await bp.users.getOrCreateUser('web', userId)
 
-    const conversations = await listConversations(userId)
+    const conversations = await db.listConversations(userId)
 
     const config: any = {}
 
@@ -241,7 +229,7 @@ export default async (bp: BotpressAPI & Extension, db: Database) => {
       persistedPayload.data.formId = payload.formId
     }
 
-    const message = await appendUserMessage(userId, conversationId, persistedPayload)
+    const message = await db.appendUserMessage(userId, conversationId, persistedPayload)
 
     Object.assign(message, {
       __room: 'visitor:' + userId // This is used to send to the relevant user's socket
@@ -250,13 +238,13 @@ export default async (bp: BotpressAPI & Extension, db: Database) => {
     // FIXME
     // bp.events.emit('guest.webchat.message', message)
 
-    const user = await getOrCreateUser(userId)
+    const [user] = await bp.users.getOrCreateUser('web', userId)
 
     return bp.events.sendEvent(
       // FIXME TODO
       Object.assign(
         {
-          platform: 'webchat',
+          channel: 'web',
           type: payload.type,
           user: user,
           text: payload.text,
@@ -275,10 +263,9 @@ export default async (bp: BotpressAPI & Extension, db: Database) => {
     asyncApi(async (req, res) => {
       const { type = undefined, payload = undefined } = req.body || {}
       const { userId = undefined } = req.params || {}
-      const user = await getOrCreateUser(userId)
+      const [user] = await bp.users.getOrCreateUser('web', userId)
       bp.events.sendEvent({
-        // FIXME TODO
-        platform: 'webchat',
+        channel: 'web',
         type,
         user,
         text: payload.text,
@@ -293,7 +280,7 @@ export default async (bp: BotpressAPI & Extension, db: Database) => {
     '/conversations/:userId/:conversationId/reset',
     asyncApi(async (req, res) => {
       const { userId, conversationId } = req.params
-      const user = await getOrCreateUser(userId)
+      const [user] = await bp.users.getOrCreateUser('web', userId)
 
       const payload = {
         text: `Reset the conversation`,
@@ -309,7 +296,7 @@ export default async (bp: BotpressAPI & Extension, db: Database) => {
   router.post('/conversations/:userId/new', async (req, res) => {
     const { userId } = req.params
 
-    await createConversation(userId)
+    await db.createConversation(userId)
 
     res.sendStatus(200)
   })
@@ -347,12 +334,12 @@ export default async (bp: BotpressAPI & Extension, db: Database) => {
 
   const convertToTxtFile = async conversation => {
     const { messages } = conversation
-    const user = await getUserProfile(conversation.userId)
+    const [user] = await bp.users.getOrCreateUser('web', conversation.userId)
     const timeFormat = 'MM/DD/YY HH:mm'
 
     const metadata = `Title: ${conversation.title}\r\nCreated on: ${moment(conversation.created_on).format(
       timeFormat
-    )}\r\nUser: ${user.first_name} ${user.last_name}\r\n-----------------\r\n`
+    )}\r\nUser: ${user.attributes.get('first_name')} ${user.attributes.get('last_name')}\r\n-----------------\r\n`
 
     const messagesAsTxt = messages.map(message => {
       if (message.message_type === 'session_reset') {
@@ -372,7 +359,7 @@ export default async (bp: BotpressAPI & Extension, db: Database) => {
       return res.status(400).send(ERR_USER_ID_REQ)
     }
 
-    const conversation = await getConversation(userId, conversationId)
+    const conversation = await db.getConversation(userId, conversationId)
     const txt = await convertToTxtFile(conversation)
 
     res.send({ txt, name: `${conversation.title}.txt` })

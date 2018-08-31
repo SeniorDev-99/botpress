@@ -70,7 +70,7 @@ const liteConfig = Object.assign({}, webConfig, {
     fullscreen: './src/views/web/fullscreen.jsx'
   },
   output: {
-    path: path.resolve(__dirname, './bin/lite'),
+    path: path.resolve(__dirname, './dist/web'),
     publicPath: '/js/lite-modules/',
     filename: '[name].bundle.js',
     libraryTarget: 'assign',

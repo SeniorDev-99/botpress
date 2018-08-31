@@ -275,6 +275,7 @@ function processOutgoing({ event, blocName, instruction }) {
 
 export default bp => {
   const [registerConnector] = _.at(bp, ['renderers.registerConnector'])
+  return
 
   registerConnector && // FIXME channel, change how that works
     registerConnector({

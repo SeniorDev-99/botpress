@@ -1,17 +1,17 @@
 import Bluebird from 'bluebird'
-import { BotpressAPI, ExtendedKnex, KnexCallback, QueryBuilder } from 'botpress-module-sdk'
+import { BotpressAPI, ExtendedKnex, KnexCallback, QueryBuilder, UserAPI } from 'botpress-module-sdk'
 import _ from 'lodash'
 import { Memoize } from 'lodash-decorators'
 import moment from 'moment'
 import ms from 'ms'
 import uuid from 'uuid'
 
-import { sanitizeUserId } from './util'
-
 export default class WebchatDb {
   knex: ExtendedKnex
+  users: UserAPI
 
   constructor(private bp: BotpressAPI) {
+    this.users = bp.users
     this.knex = bp.database
   }
 
@@ -21,16 +21,13 @@ export default class WebchatDb {
   }
 
   async getUserInfo(userId) {
-    const user = await this.knex('users')
-      .where({ platform: 'webchat', userId: sanitizeUserId(userId) })
-      .then<any>()
-      .get(0)
+    const [user] = await this.users.getOrCreateUser('web', userId)
 
-    const name = user && `${user.first_name} ${user.last_name}`
-    const avatar = (user && user.picture_url) || undefined
+    const fullName = `${user.attributes.get('first_name')} ${user.attributes.get('last_name')}`
+    const avatar = (user && user.attributes.get('picture_url')) || undefined
 
     return {
-      fullName: name,
+      fullName,
       avatar_url: avatar
     }
   }
@@ -66,8 +63,6 @@ export default class WebchatDb {
   }
 
   async appendUserMessage(userId, conversationId, { type, text, raw, data }) {
-    userId = sanitizeUserId(userId)
-
     const { fullName, avatar_url } = await this.getUserInfo(userId)
 
     const convo = await this.knex('web_conversations')
@@ -140,8 +135,6 @@ export default class WebchatDb {
   }
 
   async createConversation(userId, { originatesFromUserMessage = false } = {}) {
-    userId = sanitizeUserId(userId)
-
     const uid = Math.random()
       .toString()
       .substr(2, 6)
@@ -166,8 +159,6 @@ export default class WebchatDb {
   }
 
   async patchConversation(userId, conversationId, title, description, logoUrl) {
-    userId = sanitizeUserId(userId)
-
     await this.knex('web_conversations')
       .where({ userId, id: conversationId })
       .update({
@@ -180,7 +171,6 @@ export default class WebchatDb {
 
   async getOrCreateRecentConversation(userId: string, { originatesFromUserMessage = false } = {}) {
     const RECENT_CONVERSATION_LIFETIME = ms('5ms') // TODO Fix this, per-bot
-    userId = sanitizeUserId(userId)
 
     const recentCondition = this.knex.date.isAfter(
       'last_heard_on',
@@ -203,8 +193,6 @@ export default class WebchatDb {
   }
 
   async listConversations(userId) {
-    userId = sanitizeUserId(userId)
-
     const conversations = (await this.knex('web_conversations')
       .select('id')
       .where({ userId })
@@ -256,8 +244,6 @@ export default class WebchatDb {
   }
 
   async getConversation(userId, conversationId, fromId = undefined) {
-    userId = sanitizeUserId(userId)
-
     const condition: any = { userId: userId }
 
     if (conversationId && conversationId !== 'null') {
