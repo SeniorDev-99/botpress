@@ -14,7 +14,12 @@ export default class DiskStorageDriver implements StorageDriver {
 
   resolvePath = p => path.resolve(this.projectLocation, p)
 
-  async upsertFile(filePath: string, content: string | Buffer): Promise<void> {
+  listRevisionIds(pathpathPrefix: string): Promise<string[]> {
+    throw new Error('Method not implemented.')
+  }
+
+  async upsertFile(filePath: string, content: string | Buffer): Promise<void>
+  async upsertFile(filePath: string, content: string | Buffer, recordRevision: boolean = false): Promise<void> {
     try {
       const folder = path.dirname(this.resolvePath(filePath))
       await fse.mkdirp(folder)
@@ -36,7 +41,8 @@ export default class DiskStorageDriver implements StorageDriver {
     }
   }
 
-  async deleteFile(filePath: string): Promise<void> {
+  async deleteFile(filePath: string): Promise<void>
+  async deleteFile(filePath: string, recordRevision: boolean = false): Promise<void> {
     try {
       return fse.unlink(this.resolvePath(filePath))
     } catch (e) {
