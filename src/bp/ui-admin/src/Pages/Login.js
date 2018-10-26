@@ -5,7 +5,7 @@ import logo from '../media/nobg_white.png'
 import { Alert, Card, CardBody, CardTitle, Button, Input, CardText } from 'reactstrap'
 
 export default class Login extends Component {
-  state = { username: '', password: '', error: null }
+  state = { username: '', password: '', passwordExpired: false, error: null }
 
   login = async () => {
     this.setState({ error: null })
@@ -13,7 +13,11 @@ export default class Login extends Component {
     try {
       await this.props.auth.login({ username: this.state.username, password: this.state.password })
     } catch (err) {
-      this.setState({ error: err.message })
+      if (err.type === 'PasswordExpiredError') {
+        this.setState({ passwordExpired: true })
+      } else {
+        this.setState({ error: err.message })
+      }
     }
   }
 
@@ -28,6 +32,10 @@ export default class Login extends Component {
   }
 
   renderForm = () => {
+    if (this.state.passwordExpired) {
+      return <Redirect to={{ pathname: '/ChangePassword', state: this.state }} />
+    }
+
     return (
       <Fragment>
         <CardTitle>Botpress Admin Panel</CardTitle>
