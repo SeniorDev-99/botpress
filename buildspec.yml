@@ -53,7 +53,7 @@ phases:
       - rm -rf **/node_modules
       - rm -rf **/node_production_modules
       - mkdir -p out
-      # # Windows Build
+      # Windows Build
       - yarn config set cache-folder $YARN_CACHE_DIR_WIN
       - export npm_config_target_platform=windows
       - yarn install --force --ignore-engines
