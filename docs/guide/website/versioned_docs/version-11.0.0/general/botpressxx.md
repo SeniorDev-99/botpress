@@ -14,7 +14,7 @@ Here is a summary of the biggest changes brought by this new edition:
 
 1. Multi-bot support is native
 1. Distribution is made much more easier by offering [binaries for multiple systems](./install). (node is packaged with BP)
-1. [Botpress NLU](../getting_started/nlu) was optimized to train its model extremely quickly (often in less than a second on a recent computer).
+1. [Botpress NLU](../learn/nlu) was optimized to train its model extremely quickly (often in less than a second on a recent computer).
 1. Addition of an [admin panel](./admin) to manage users, roles and bots
 1. Usage of Typescript makes it much more easier to develop bots
 1. Modules have access to the Botpress SDK to easily communicate with the core
@@ -40,7 +40,7 @@ This guide will show you how to migrate your bot from Botpress X to Botpress XX.
 
 If your bot is using `bp.dialogEngine.registerActions`, this is no longer supported in the new version. Each registered actions must be in a separate `.js` file in the folder `data/global/actions`.
 
-If your bot has custom logic in `index.js`, such as in bp.hear, that concept has been changed. We replaced those with [hooks](../getting_started/hooks). They allow you to intercept events and tell Botpress how to handle them.
+If your bot has custom logic in `index.js`, such as in bp.hear, that concept has been changed. We replaced those with [hooks](../learn/hooks). They allow you to intercept events and tell Botpress how to handle them.
 
 Content types are handled similarly, but the UI and Renderers are now bundled in a single file.
 
