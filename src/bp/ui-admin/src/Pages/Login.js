@@ -1,11 +1,27 @@
 import React, { Component, Fragment } from 'react'
 import { Redirect } from 'react-router-dom'
 import logo from '../media/nobg_white.png'
-
+import api from '../api'
 import { Alert, Card, CardBody, CardTitle, Button, Input, FormGroup, CardText } from 'reactstrap'
 
 export default class Login extends Component {
-  state = { username: '', password: '', passwordExpired: false, error: null }
+  state = {
+    isFirstTimeUse: false,
+    username: '',
+    password: '',
+    passwordExpired: false,
+    error: null
+  }
+
+  loadAuthConfig = async () => {
+    const { data } = await api.getAnonymous().get('/auth/config')
+
+    this.setState({ isFirstTimeUse: data.payload.isFirstTimeUse })
+  }
+
+  componentDidMount() {
+    this.loadAuthConfig()
+  }
 
   login = async ({ username, password, showError = true } = {}) => {
     this.setState({ error: null })
@@ -28,27 +44,10 @@ export default class Login extends Component {
     }
   }
 
-  componentDidMount() {
-    // When we first load the page, we try to connect with default credentials automatically
-    // We don't display an error if the default credentials fail
-    this.login({ username: 'admin', password: '', showError: false })
-  }
-
-  onInputChange = name => event => {
-    this.setState({ [name]: event.target.value })
-  }
-
-  onInputKeyPress = e => {
-    if (e.key === 'Enter') {
-      this.login()
-    }
-  }
+  handleInputChange = e => this.setState({ [e.target.name]: e.target.value })
+  handleInputKeyPress = e => e.key === 'Enter' && this.login()
 
   renderForm = () => {
-    if (this.state.passwordExpired) {
-      return <Redirect to={{ pathname: '/ChangePassword', state: this.state }} />
-    }
-
     return (
       <Fragment>
         <CardTitle>Botpress Admin Panel</CardTitle>
@@ -58,7 +57,7 @@ export default class Login extends Component {
           <label htmlFor="username">Username</label>
           <Input
             value={this.state.username}
-            onChange={this.onInputChange('username')}
+            onChange={this.handleInputChange}
             type="text"
             name="username"
             id="username"
@@ -69,7 +68,7 @@ export default class Login extends Component {
           <label htmlFor="password">Password</label>
           <Input
             value={this.state.password}
-            onChange={this.onInputChange('password')}
+            onChange={this.handleInputChange}
             type="password"
             name="password"
             id="password"
@@ -84,16 +83,16 @@ export default class Login extends Component {
   }
 
   render() {
-    const isAuthenticated = this.props.auth.isAuthenticated()
+    if (this.props.auth.isAuthenticated()) {
+      return <Redirect to="/" />
+    }
 
-    if (isAuthenticated) {
-      return (
-        <Redirect
-          to={{
-            pathname: '/'
-          }}
-        />
-      )
+    if (this.state.isFirstTimeUse) {
+      return <Redirect to="/register" />
+    }
+
+    if (this.state.passwordExpired) {
+      return <Redirect to={{ pathname: '/ChangePassword', state: this.state }} />
     }
 
     return (
