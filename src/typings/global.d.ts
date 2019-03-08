@@ -27,6 +27,7 @@ declare namespace NodeJS {
     ASSERT_LICENSED: Function
     BOTPRESS_VERSION: string
     core_env: BotpressEnvironementVariables
+    distro: OSDistribution
   }
 }
 
@@ -40,4 +41,17 @@ declare type BotpressEnvironementVariables = {
    * Read more: https://expressjs.com/en/guide/behind-proxies.html
    */
   REVERSE_PROXY?: string
+
+  /** Replace the path of the NodeJS Native Extensions for external OS-specific libraries such as fastText and CRFSuite */
+  NATIVE_EXTENSIONS_DIR?: string
+}
+
+declare interface OSDistribution {
+  os: NodeJS.Platform
+  /** The distribution, e.g. "centos", "ubuntu" */
+  dist: string
+  /** If a codename is available, for example "final" or "alpine" */
+  codename: string
+  /** The release number, for example 18.04 */
+  release: string
 }
