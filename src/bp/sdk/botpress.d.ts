@@ -273,6 +273,11 @@ declare module 'botpress/sdk' {
       export const createTrainer: () => Trainer
       export const createTagger: () => Tagger
     }
+
+    export namespace SentencePiece {
+      export const encode: (inputText: string, modelPath: string) => string[]
+      export const decode: (tokens: string[], modelPath: string) => string
+    }
   }
 
   export namespace NLU {
