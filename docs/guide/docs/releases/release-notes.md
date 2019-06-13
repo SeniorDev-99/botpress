@@ -5,18 +5,20 @@ title: Release Notes
 
 ## Features
 
-* Add option to white-label the admin panel on Pro edition.
-* **(beta)** Code Editor Module allows you to create / edit your actions and hooks directly from the UI. It make uses of Typescript typings and Monaco IntelliSense.
-* **(beta)** Testing Module allows you to create scenarios which are test cases for a conversation with your bot.
-* Added a new action to clear an extracted slot.
+- Configurable history length in channel web
+- Add security namespace
+- Add option to create trusted reference in channel web
 
-## UX
-* Toolbar enhancements in flow editor.
-* Several UI improvements.
+## Bug Fixes
+
+- Fix before session timeout not being executed
+- Fix context expiry that only worked one time
+- Fix an issue where renamed files were duplicated in the ghost
+- Fix issue where config files caused the ghost to always be dirty
 
 ## Docs
-* Added documentation for Slot skill.
-* Clarified the proactive message documentation.
+
+- Add section on internationalization
 
 ## Changelog
 
