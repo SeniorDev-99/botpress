@@ -7,6 +7,7 @@ interface CssExports {
   'entities-list': string;
   'hint': string;
   'index': string;
+  'intentEditor': string;
   'label-colors-0': string;
   'label-colors-1': string;
   'label-colors-2': string;
@@ -19,6 +20,7 @@ interface CssExports {
   'slotMark': string;
   'slotMenu': string;
   'slotMenuItem': string;
+  'slotSidePanel': string;
   'title': string;
   'utterance': string;
   'utterances': string;
